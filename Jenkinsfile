@@ -20,22 +20,30 @@ pipeline {
 
         stage('Test Application') {
             steps {
-                echo 'Testing Flask application'
+                script {
+                    sh '''
+                        docker rm -f flask-ci-test || true
 
-                sh '''
-                    docker rm -f flask-ci-test || true
+                        docker run -d \
+                          --network jenkins \
+                          --name flask-ci-test \
+                          devops-flask-app:ci
 
-                    docker run -d \
-                      --name flask-ci-test \
-                      -p 5001:5000 \
-                      devops-flask-app:ci
+                        for i in $(seq 1 10); do
+                            if curl -fsS http://flask-ci-test:5000/health; then
+                                echo "Application is healthy!"
+                                exit 0
+                            fi
 
-                    sleep 5
+                            echo "Waiting for Flask application..."
+                            sleep 2
+                        done
 
-                    curl -f http://localhost:5001/health
-
-                    docker rm -f flask-ci-test
-                '''
+                        echo "Application health check failed!"
+                        docker logs flask-ci-test
+                        exit 1
+                    '''
+                }
             }
         }
     }
@@ -54,3 +62,4 @@ pipeline {
         }
     }
 }
+

@@ -9,7 +9,10 @@ WORKDIR /app
 COPY app/requirements.txt .
 
 # Step 4: Install dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN apt-get update && \
+    apt-get install -y docker.io curl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Step 5: Copy application code
 COPY app/ ./app/
